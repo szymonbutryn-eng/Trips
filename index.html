@@ -134,6 +134,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .cl circle { fill: #000; stroke: #fff; stroke-width: 2.5; }
 .cl text.n { font-size: 14px; font-weight: 700; fill: #fff; text-anchor: middle; }
 .cl text.hl { font-size: 13.5px; font-weight: 700; fill: #000; paint-order: stroke; stroke: #fff; stroke-width: 3.5px; stroke-linejoin: round; }
+.cl text.hl { pointer-events: none; }
 .cl.dim { opacity: .5; }
 .cl:hover circle, .cl:focus-visible circle { stroke: var(--focus); stroke-width: 4; }
 
@@ -251,6 +252,20 @@ footer { padding: 16px 0 48px; color: var(--ink-2); font-size: .9rem; }
 }
 @media (prefers-reduced-motion: reduce) { .sheet, .scrim, .rt path, .day .caret { transition: none; } }
 
+/* brutalism: a plain, quiet canvas */
+.canvas { border: 1.5px solid var(--ink); padding: clamp(20px, 5vw, 56px); }
+.canvas h2 { font-size: clamp(2rem, 6vw, 3.2rem); margin-bottom: clamp(18px, 4vw, 36px); }
+.canvas h3 { font-size: 1.1rem; font-weight: 700; margin: clamp(24px, 4vw, 40px) 0 10px; padding-top: 12px; border-top: 2px solid var(--ink); }
+.canvas h2 + h3 { margin-top: 0; }
+.slabs { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 0 clamp(20px, 4vw, 48px); }
+.slabs li { padding: 14px 0 16px; border-top: 1px solid var(--line-2); margin: 0; }
+.slabs h4 { font-size: 1.15rem; margin: 0 0 2px; }
+.slabs p { margin: 0 0 .35em; font-size: 1rem; }
+.slabs .where { color: var(--ink-2); font-size: .92rem; }
+.slabs .links { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: .92rem; margin-top: 6px; }
+.slabs .links a { color: var(--ink); }
+.slabs .links span { color: var(--ink-2); }
+
 </style>
 </head>
 <body>
@@ -260,6 +275,7 @@ footer { padding: 16px 0 48px; color: var(--ink-2); font-size: .9rem; }
   <div class="wrap row" role="tablist" id="tablist">
     <button type="button" role="tab" data-go="map" id="t-map">Map</button>
     <button type="button" role="tab" data-go="itinerary" id="t-itinerary">Itinerary</button>
+    <button type="button" role="tab" data-go="brutalism" id="t-brutalism">Brutalism</button>
     <button type="button" role="tab" data-go="pomysly" id="t-pomysly">Pomysły</button>
     <button type="button" role="tab" data-go="words" id="t-words">Armenian words</button>
   </div>
@@ -298,6 +314,10 @@ footer { padding: 16px 0 48px; color: var(--ink-2); font-size: .9rem; }
     <button class="btn" type="button" id="expand">Open all days</button>
   </div>
   <div class="days" id="days"></div>
+</section>
+
+<section class="wrap panelwrap" id="tab-brutalism" data-tab="brutalism" role="tabpanel" aria-labelledby="t-brutalism" hidden>
+  <div class="canvas" id="brutal"></div>
 </section>
 
 <section class="wrap panelwrap text" id="tab-pomysly" data-tab="pomysly" role="tabpanel" aria-labelledby="t-pomysly" hidden>
@@ -1054,7 +1074,7 @@ const TRIP = {
       n: "Zvartnots Airport (EVN)", t: "Arrival and departure", lat: 40.1473, lon: 44.3959, i: "plane", hub: true,
       art: ["plane"], q: "Zvartnots International Airport",
       b: ["Yerevan’s international airport, about 14 km west of the centre. We land from Warsaw at 04:30 on 29 December and fly back at 06:00 on 4 January.",
-          "The original circular terminal is a Soviet-modernist landmark, a first taste of the architecture on Day 5."],
+          "The original Terminal 1, in use from 1971 to 2011, is now derelict but is a classic piece of Soviet brutalism. Travellers now use Terminal 2."],
       g: ["Withdraw cash at an airport ATM and sort a SIM or eSIM before leaving the terminal.",
           "Pre-book the transfer or have the driver waiting at arrivals; taxi apps such as Yandex Go also work from the airport.",
           "Heading home, leave Yerevan by about 02:30 for the 06:00 flight."]
@@ -1347,22 +1367,25 @@ const TRIP = {
       nye: "NYE options: A) Republic Square for midnight, free and cold. B) A booked dinner or party (popular ones sell out before Christmas). C) Dinner first, square for midnight, bar afterwards."
     },
     {
-      n: 4, date: "Fri 1 Jan", short: "1 Jan", title: "Khor Virap, Noravank and Yerevan", sleep: "Yerevan",
+      n: 4, date: "Fri 1 Jan", short: "1 Jan", title: "Garni, Symphony of Stones and Geghard", sleep: "Yerevan",
       intro: "",
       variants: [{
-        id: "main", start: "rep", extras: ["cascade", "matenadaran", "genocide"], legs: [
-          { to: "khorvirap", km: 45, min: 50, via: [[40.1, 44.53], [39.99, 44.56]] },
-          { to: "areni", km: 65, min: 65, via: [[39.9, 44.7], [39.84, 44.88], [39.77, 45.04]] },
-          { to: "noravank", km: 12, min: 20, via: [[39.7, 45.21]] },
-          { to: "rep", km: 122, min: 125, via: [[39.76, 45.1], [39.88, 44.89], [39.98, 44.65], [40.08, 44.58]] }
+        id: "main", start: "rep", legs: [
+          { to: "garni", km: 32, min: 45, via: [[40.18, 44.6], [40.15, 44.68]] },
+          { to: "symphony", km: 2, min: 10, via: [] },
+          { to: "geghard", km: 11, min: 20, via: [[40.12, 44.78]] },
+          { to: "rep", km: 42, min: 55, via: [[40.15, 44.73], [40.17, 44.63]] }
         ],
         timeline: [
-          ["", "Khor Virap, with the view of Mount Ararat."],
-          ["", "Noravank, the monastery in the red canyon."],
-          ["", "Sightseeing in Yerevan."]
+          ["", "Garni Temple, the first-century temple above the gorge."],
+          ["", "Symphony of Stones, the basalt columns below Garni."],
+          ["", "Geghard Monastery, carved into the rock (bonus)."]
         ]
-      }]
+      }],
+      weather: "Icy gorge? Enjoy the temple and the view from above, and keep the Symphony of Stones for a short, careful look.",
+      eat: "Fresh lavash in Garni village."
     },
+
     {
       n: 5, date: "Sat 2 Jan", short: "2 Jan", title: "Soviet science, Etchmiadzin and concrete", sleep: "Yerevan",
       intro: "",
@@ -1388,26 +1411,26 @@ const TRIP = {
       eat: "Gata and coffee in Vagharshapat; dinner on or near Saryan Street."
     },
     {
-      n: 6, date: "Sun 3 Jan", short: "3 Jan", title: "Garni, the Symphony of Stones and a last night", sleep: "Yerevan (flight at 06:00)",
+      n: 6, date: "Sun 3 Jan", short: "3 Jan", title: "Khor Virap, Noravank and Yerevan", sleep: "Yerevan (flight at 06:00)",
       intro: "",
       variants: [{
-        id: "main", start: "rep", legs: [
-          { to: "garni", km: 32, min: 45, via: [[40.18, 44.6], [40.15, 44.68]] },
-          { to: "symphony", km: 2, min: 10, via: [] },
-          { to: "geghard", km: 11, min: 20, via: [[40.12, 44.78]] },
-          { to: "rep", km: 42, min: 55, via: [[40.15, 44.73], [40.17, 44.63]] }
+        id: "main", start: "rep", extras: ["cascade", "matenadaran", "genocide"], legs: [
+          { to: "khorvirap", km: 45, min: 50, via: [[40.1, 44.53], [39.99, 44.56]] },
+          { to: "areni", km: 65, min: 65, via: [[39.9, 44.7], [39.84, 44.88], [39.77, 45.04]] },
+          { to: "noravank", km: 12, min: 20, via: [[39.7, 45.21]] },
+          { to: "rep", km: 122, min: 125, via: [[39.76, 45.1], [39.88, 44.89], [39.98, 44.65], [40.08, 44.58]] }
         ],
         timeline: [
-          ["10:00", "Leave for Garni (about 32 km, 45 minutes)."],
-          ["11:00", "Garni Temple (about 1 hour)."],
-          ["12:15", "Symphony of Stones. Walk down into the gorge slowly: steps may be icy."],
-          ["13:30", "Lunch in Garni village; lavash-baking workshops are popular here."],
-          ["14:30", "Geghard Monastery (bonus, about 1 hour). Skip if running late."]
+          ["09:00", "Leave Yerevan for Khor Virap (about 45 km, 50 minutes)."],
+          ["10:00", "Khor Virap: the Ararat view, and climb down into the pit (about 1 hour)."],
+          ["11:15", "Drive to Areni (about 65 km, 1 hour). Lunch and, if open, a winery stop."],
+          ["13:45", "Noravank (30–60 minutes). Low winter light on the red cliffs."],
+          ["15:00", "Drive back to Yerevan (about 120 km, 2 hours). Dusk is at about 17:45."],
+          ["18:00", "Evening in Yerevan: the Cascade lit up, Republic Square, dinner. Matenadaran or Tsitsernakaberd if they are open."]
         ]
-      }],
-      weather: "Icy gorge? Enjoy the temple and the view from above, and keep the Symphony of Stones for a short, careful look.",
-      eat: "Fresh lavash in Garni; a long farewell dinner with brandy and wine."
+      }]
     },
+
     {
       n: 7, date: "Mon 4 Jan", short: "4 Jan", title: "Fly home to Warsaw", sleep: "Home",
       intro: "",
@@ -1420,6 +1443,33 @@ const TRIP = {
         ]
       }]
     }
+  ],
+
+  /* ---- Brutalism tab: concrete worth seeing. g = group, q = map search, day = where it falls on our route ---- */
+  brutalism: [
+    {"g": "Yerevan", "n": "Yeritasardakan metro station", "w": "Yeritasardakan", "y": "1981", "t": "Tubular in shape and often likened to a telescope.", "q": "Yeritasardakan metro station Yerevan", "day": "Day 5"},
+    {"g": "Yerevan", "n": "National Centre of Chamber Music", "w": "1 Isahakyan Street", "y": "", "t": "In the park by Yeritasardakan metro. The hall is shaped like an Armenian three-nave basilica.", "q": "National Centre of Chamber Music Yerevan", "day": ""},
+    {"g": "Yerevan", "n": "Cinema Rossiya", "w": "Tigran Mets Avenue and Agatangeghos Street", "y": "Soviet era", "t": "Once seated up to 2,500 people and is now a shopping mall. From across the street it resembles Mount Ararat.", "q": "Cinema Rossiya Yerevan", "day": "Day 5"},
+    {"g": "Yerevan", "n": "Karen Demirchyan Sports and Concert Complex", "w": "Yerevan", "y": "1980s", "t": "Holds up to 6,000 and was built to look like a bird opening its wings. Its architects won the USSR State Prize in 1987.", "q": "Karen Demirchyan Complex Yerevan", "day": "Day 5"},
+    {"g": "Yerevan", "n": "Cascade Complex", "w": "Tamanyan Street", "y": "Soviet-era design", "t": "572 steps and folk-art-inspired reliefs. Probably the most visited and photographed brutalist monument in the city.", "q": "Cascade Complex Yerevan", "day": "Day 5"},
+    {"g": "Yerevan", "n": "Republic Square metro station", "w": "Republic Square", "y": "Soviet era", "t": "Called Lenin Square in Soviet times. More ornate than Yeritasardakan, with a flower-shaped fountain.", "q": "Republic Square metro station Yerevan", "day": ""},
+    {"g": "Yerevan", "n": "Sasuntsi David station", "w": "Tigran Mets Avenue", "y": "Soviet era", "t": "Bold lines and an imposing mass, seen from the street behind the statue of David of Sassoun. It hosts markets and exhibitions a few times a year.", "q": "Sasuntsi David railway station Yerevan", "day": ""},
+    {"g": "Yerevan", "n": "Hrazdan Stadium", "w": "Yerevan", "y": "1960s", "t": "The first two-storey stadium built in the Soviet Union. Sports events are still held here.", "q": "Hrazdan Stadium Yerevan", "day": ""},
+    {"g": "Yerevan", "n": "Government House 3", "w": "Aram Street", "y": "1972", "t": "Former Ministry of Labour and Social Affairs, next to Republic Square metro. Architects T. Gevorkyan and V. Gusyan.", "q": "Government House 3 Aram Street Yerevan", "day": ""},
+    {"g": "Yerevan", "n": "Polytechnic University and Institute of Communication", "w": "Yerevan", "y": "", "t": "Blocky, almost dizzying geometric facades.", "q": "Yerevan Institute of Communication", "day": ""},
+    {"g": "Yerevan", "n": "University of Architecture and Construction, Building No. 9", "w": "Teryan Street", "y": "1975", "t": "Architect Armen Aghalyan. One of the most striking brutalist buildings in the city.", "q": "Yerevan University of Architecture and Construction building 9", "day": ""},
+    {"g": "Yerevan", "n": "Center of Cardiology", "w": "5 Paruyr Sevak Street", "y": "1964–1968", "t": "Soviet modernism by the architect Jim Torosyan.", "q": "Center of Cardiology Paruyr Sevak Street Yerevan", "day": ""},
+    {"g": "Yerevan", "n": "Tigran Petrosian Chess House", "w": "Central Yerevan", "y": "", "t": "Listed among the city’s Soviet-architecture highlights, about 1.2 km from Republic Square.", "q": "Tigran Petrosian Chess House Yerevan", "day": "Day 5"},
+    {"g": "Yerevan", "n": "Aragil restaurant", "w": "Victory Park", "y": "Soviet era", "t": "A circular building with soaring columns and wide views over Yerevan.", "q": "Aragil restaurant Victory Park Yerevan", "day": ""},
+    {"g": "Yerevan", "n": "Tsitsernakaberd, Armenian Genocide Memorial", "w": "Tsitsernakaberd hill", "y": "1967", "t": "A 44 m obelisk beside twelve slabs around an eternal flame. A place of remembrance, so visit quietly.", "q": "Tsitsernakaberd Armenian Genocide Memorial", "day": ""},
+    {"g": "Yerevan", "n": "Northern Ray towers", "w": "Yerevan", "y": "2013", "t": "The “kissing” towers: two boxy blocks that lean toward each other without touching. A neo-brutalist newcomer.", "q": "Northern Ray towers Yerevan", "day": ""},
+    {"g": "Yerevan", "n": "Greenhouse, Yerevan Botanical Garden", "w": "Yerevan", "y": "", "t": "A distinctively shaped, overgrown greenhouse. You can walk around the outside and look in through the glass.", "q": "Yerevan Botanical Garden greenhouse", "day": ""},
+    {"g": "Yerevan", "n": "Zvartnots Airport, Terminal 1", "w": "Zvartnots", "y": "1971–2011", "t": "Derelict, but still a classic specimen of Soviet brutalism. We will use the newer Terminal 2.", "q": "Zvartnots Airport Terminal 1", "day": ""},
+    {"g": "On the road", "n": "Orgov Radio-Optical Telescope", "w": "Orgov, Aragatsotn", "y": "1975–1985", "t": "A 54 m radio mirror on the slope of Mount Aragats, mothballed since 2012.", "q": "Orgov Radio-Optical Telescope", "day": "Day 5"},
+    {"g": "On the road", "n": "Garoun Cinema", "w": "Vagharshapat", "y": "Soviet era", "t": "Towering columns on a classic Soviet cinema. Good at sunset.", "q": "Garoun Cinema Vagharshapat", "day": "Day 5"},
+    {"g": "On the road", "n": "Sevan Writers’ Resort", "w": "Lake Sevan peninsula", "y": "", "t": "Futuristic and balanced on a single concrete leg, with lake views. It runs as a hotel from May to October, and you can see it from Sevanavank.", "q": "Sevan Writers House Sevanavank", "day": "Day 3"},
+    {"g": "On the road", "n": "Five-Winged Star Monument", "w": "Dilijan", "y": "Soviet era", "t": "A white star of five towering wings against the forest. Visible from Sharambeyan Street in the old town.", "q": "Five-winged star monument Dilijan", "day": "Days 1 and 2, in Dilijan"},
+    {"g": "Further afield", "n": "Iron Fountain", "w": "Gyumri", "y": "1980s", "t": "A fountain made entirely of iron, with geometric patterns, in an abandoned setting. Not on our route.", "q": "Iron Fountain Gyumri", "day": ""}
   ],
 
   /* ---- Pomysły tab: the extra places and ideas ---- */
@@ -1893,11 +1943,17 @@ ${idx >= 0 && sel.length > 1 ? `<div class="nav"><button class="btn" type="butto
 
   /* ---------------- essentials, lists and words ---------------- */
   const fillList = (id, items) => { $("#" + id).innerHTML = items.map(t => `<li>${esc(t)}</li>`).join(""); };
+  function renderBrutal() {
+    const groups = [];
+    TRIP.brutalism.forEach(b => { let g = groups.find(x => x.n === b.g); if (!g) { g = { n: b.g, items: [] }; groups.push(g); } g.items.push(b); });
+    $("#brutal").innerHTML = "<h2>Brutalism</h2>" + groups.map(g => `<h3>${esc(g.n)}</h3><ul class="slabs">` + g.items.map(b =>
+      `<li><h4>${esc(b.n)}</h4><p class="where">${esc([b.y, b.w].filter(Boolean).join(", "))}</p><p>${esc(b.t)}</p><p class="links"><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(b.q)}" target="_blank" rel="noopener noreferrer">Open in Maps</a>${b.day ? `<span>On our route: ${esc(b.day)}</span>` : ""}</p></li>`).join("") + "</ul>").join("");
+  }
   function renderWords() {
     $("#words").innerHTML = TRIP.words.map(w => `<tr><td class="arm" lang="hy">${esc(w[0])}</td><td class="say">${esc(w[1])}</td><td>${esc(w[2])}</td></tr>`).join("");
   }
   /* ---------------- tabs ---------------- */
-  const TABS = ["map", "itinerary", "pomysly", "words"];
+  const TABS = ["map", "itinerary", "brutalism", "pomysly", "words"];
   function showTab(name) {
     if (!TABS.includes(name)) name = "map";
     state.tab = name;
@@ -1917,7 +1973,7 @@ ${idx >= 0 && sel.length > 1 ? `<div class="nav"><button class="btn" type="butto
   /* ---------------- init ---------------- */
   function init() {
     state.v = store.get("variants", {}) || {};
-    fillList("pomysly", TRIP.extras); renderWords();
+    fillList("pomysly", TRIP.extras); renderWords(); renderBrutal();
     buildBase(); renderChips(); renderPanel(); renderRoutes(); renderMarkers(); renderDays();
     setVB(vb);
     Detail.init({
