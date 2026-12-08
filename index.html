@@ -81,6 +81,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
 @media (min-width: 940px) { .stage { grid-template-columns: minmax(0, 1.28fr) minmax(320px, .72fr); } }
 .mapbox { position: relative; border: 1.5px solid var(--ink); overflow: hidden; background: var(--neigh); }
 .mapbox::before { content: ""; display: block; padding-top: 100%; }
+.mapbox canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+#mapsvg0 { pointer-events: none; cursor: default; }
+.detail-on .twn { display: none; }
+.deep .m-water { display: none; }
 .mapbox svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; user-select: none; -webkit-user-select: none; touch-action: pan-y; cursor: grab; }
 .mapbox svg.dragging { cursor: grabbing; }
 .ctrls { position: absolute; top: 10px; right: 10px; display: flex; flex-direction: column; gap: 6px; }
@@ -91,7 +95,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .ctrls button[disabled]:hover { background: var(--bg); color: var(--ink); }
 .scale { position: absolute; left: 12px; bottom: 10px; font-size: .85rem; line-height: 1; color: #000; pointer-events: none; background: rgba(255, 255, 255, .8); padding: 4px 6px; }
 .scale div { height: 6px; border: 2px solid #000; border-top: 0; margin-bottom: 4px; }
-.mhint { position: absolute; right: 12px; bottom: 10px; font-size: .8rem; line-height: 1.2; color: #000; background: rgba(255, 255, 255, .8); padding: 3px 7px; pointer-events: none; }
+.mstatus { position: absolute; left: 10px; top: 10px; right: 64px; font-size: .88rem; line-height: 1.3; color: #000; background: rgba(255, 255, 255, .92); border: 1px solid #000; padding: 5px 8px; z-index: 2; pointer-events: none; }
+.attrib { position: absolute; right: 0; bottom: 0; font-size: .72rem; line-height: 1.2; color: #000; background: rgba(255, 255, 255, .85); padding: 2px 6px; z-index: 2; }
+.attrib a { color: #000; }
+.mhint { position: absolute; right: 12px; bottom: 26px; font-size: .8rem; line-height: 1.2; color: #000; background: rgba(255, 255, 255, .8); padding: 3px 7px; pointer-events: none; }
 @media (hover: none) { .mhint { display: none; } }
 .note-s { font-size: .9rem; color: var(--ink-2); margin: 8px 0 0; }
 
@@ -104,11 +111,11 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .m-dot { fill: var(--label); opacity: .75; }
 .m-peak { fill: var(--label); opacity: .8; }
 .rt path { fill: none; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; transition: opacity .25s; }
-.rt .casing { stroke: #fff; stroke-width: 7px; }
-.rt .line { stroke-width: 4px; }
+.rt .casing { stroke: #fff; stroke-width: calc(7px * var(--rw, 1)); }
+.rt .line { stroke-width: calc(4px * var(--rw, 1)); }
 .rt.dim { opacity: .16; }
 .rt .opt .line { stroke-dasharray: 2 8; }
-.rt .hike .line { stroke-dasharray: 1 7; stroke-width: 5px; }
+.rt .hike .line { stroke-dasharray: 1 7; stroke-width: calc(5px * var(--rw, 1)); }
 .pill rect { fill: #fff; stroke: var(--c); stroke-width: 1.5; }
 .pill text { font-size: 12px; font-weight: 700; fill: #000; text-anchor: middle; }
 .dbadge { cursor: pointer; }
@@ -264,8 +271,10 @@ footer { padding: 16px 0 48px; color: var(--ink-2); font-size: .9rem; }
   <div class="stage">
     <div>
       <div class="mapbox" id="mapbox">
+        <svg id="mapsvg0" viewBox="0 0 960 960" aria-hidden="true"><g id="L-base"></g></svg>
+        <canvas id="detail" aria-hidden="true"></canvas>
         <svg id="mapsvg" viewBox="0 0 960 960" role="group" aria-label="Map of Armenia with the daily routes and sights. Use the day buttons and the stop list beside the map for a keyboard-friendly version.">
-          <g id="L-base"></g><g id="L-route"></g><g id="L-mark"></g>
+          <g id="L-labels"></g><g id="L-route"></g><g id="L-mark"></g>
         </svg>
         <div class="ctrls">
           <button type="button" id="z-in" aria-label="Zoom in">+</button>
@@ -273,8 +282,10 @@ footer { padding: 16px 0 48px; color: var(--ink-2); font-size: .9rem; }
           <button type="button" id="z-fit" aria-label="Show the whole route"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
           <button type="button" id="z-city" aria-label="Zoom to central Yerevan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></svg></button>
         </div>
+        <div class="mstatus" id="mstatus" role="status" hidden></div>
         <div class="scale" id="scale" aria-hidden="true"><div id="scale-bar"></div><span id="scale-lbl"></span></div>
         <div class="mhint">Ctrl + scroll, or pinch, to zoom</div>
+        <div class="attrib" id="attrib" hidden>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a>, OpenMapTiles, OpenFreeMap</div>
       </div>
     </div>
     <aside class="panel" id="panel" aria-live="polite"></aside>
@@ -703,11 +714,338 @@ ${ridge(r, 140, 52, 10, "#8a76a6", true)}
 };
 
 /* ======================================================================
+   DETAIL LAYER. Loads OpenStreetMap vector tiles (OpenFreeMap, OpenMapTiles
+   schema) and draws them on a canvas between the base map and the routes, in
+   the page's own palette and font. Detail fades in as you zoom:
+   main roads and towns, then rivers and villages, then streets and parks,
+   then buildings, street names and landmarks. If the tiles can't be reached
+   the map simply stays as it was.
+   ====================================================================== */
+const Detail = (function () {
+  "use strict";
+  const MIN_M = 7.4;                    /* below this zoom nothing from the tiles is drawn */
+  const FONT = '"Times New Roman", Times, "Noto Serif Armenian", serif';
+  let cfg = null, tpl = null, tjState = 0, tjUrl = "", cache = new Map(), frame = null, frameView = null, back = null, timer = 0, drawn = false, retried = false;
+
+  /* ---------- minimal Mapbox Vector Tile decoder ---------- */
+  function decode(buf) {
+    let p = 0;
+    const rv = () => { let r = 0, s = 1, b; do { b = buf[p++]; r += (b & 127) * s; s *= 128; } while (b & 128); return r; };
+    const td = new TextDecoder();
+    const out = {};
+    const end = buf.length;
+    while (p < end) {
+      const key = rv(), f = key >>> 3, t = key & 7;
+      if (f === 3 && t === 2) { const len = rv(), s0 = p; const L = readLayer(s0, s0 + len); p = s0 + len; out[L.name] = L; }
+      else skip(t);
+    }
+    function skip(t) { if (t === 0) rv(); else if (t === 2) { const l = rv(); p += l; } else if (t === 1) p += 8; else if (t === 5) p += 4; }
+    function readLayer(s, e) {
+      const L = { name: "", extent: 4096, feats: [] }, keys = [], vals = [], raw = [];
+      p = s;
+      while (p < e) {
+        const key = rv(), f = key >>> 3, t = key & 7;
+        if (f === 1) { const l = rv(); L.name = td.decode(buf.subarray(p, p + l)); p += l; }
+        else if (f === 2) { const l = rv(); raw.push([p, p + l]); p += l; }
+        else if (f === 3) { const l = rv(); keys.push(td.decode(buf.subarray(p, p + l))); p += l; }
+        else if (f === 4) { const l = rv(), s0 = p; vals.push(readValue(s0, s0 + l)); p = s0 + l; }
+        else if (f === 5) L.extent = rv();
+        else skip(t);
+      }
+      raw.forEach(r => L.feats.push(readFeature(r[0], r[1], keys, vals)));
+      return L;
+    }
+    function readValue(s, e) {
+      p = s; let v = null;
+      while (p < e) {
+        const key = rv(), f = key >>> 3, t = key & 7;
+        if (f === 1) { const l = rv(); v = td.decode(buf.subarray(p, p + l)); p += l; }
+        else if (f === 2) { v = new DataView(buf.buffer, buf.byteOffset + p, 4).getFloat32(0, true); p += 4; }
+        else if (f === 3) { v = new DataView(buf.buffer, buf.byteOffset + p, 8).getFloat64(0, true); p += 8; }
+        else if (f === 4 || f === 5) v = rv();
+        else if (f === 6) { const z = rv(); v = (z % 2) ? -(z + 1) / 2 : z / 2; }
+        else if (f === 7) v = !!rv();
+        else skip(t);
+      }
+      return v;
+    }
+    function readFeature(s, e, keys, vals) {
+      p = s; let type = 0, tags = [], cmds = [];
+      while (p < e) {
+        const key = rv(), f = key >>> 3, t = key & 7;
+        if (f === 2 && t === 2) { const l = rv(), q = p + l; while (p < q) tags.push(rv()); }
+        else if (f === 3) type = rv();
+        else if (f === 4 && t === 2) { const l = rv(), q = p + l; while (p < q) cmds.push(rv()); }
+        else skip(t);
+      }
+      const props = {};
+      for (let i = 0; i + 1 < tags.length; i += 2) props[keys[tags[i]]] = vals[tags[i + 1]];
+      return { t: type, p: props, g: geom(cmds, type) };
+    }
+    function geom(c, type) {
+      let x = 0, y = 0, i = 0, cur = null; const rings = [];
+      const uz = n => (n >>> 1) ^ -(n & 1);
+      while (i < c.length) {
+        const ci = c[i++], id = ci & 7, n = ci >>> 3;
+        if (id === 1) { for (let k = 0; k < n; k++) { x += uz(c[i++]); y += uz(c[i++]); if (type === 1) rings.push([x, y]); else { cur = [x, y]; rings.push(cur); } } }
+        else if (id === 2) { for (let k = 0; k < n; k++) { x += uz(c[i++]); y += uz(c[i++]); if (cur) cur.push(x, y); } }
+        else if (id === 7) { if (cur) cur.push(cur[0], cur[1]); }
+      }
+      return rings;
+    }
+    return out;
+  }
+
+  /* ---------- colour helpers: everything is derived from the page palette ---------- */
+  const cssv = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const hex = c => { c = (c || "#888888").replace("#", ""); if (c.length === 3) c = c.split("").map(x => x + x).join(""); return [parseInt(c.slice(0, 2), 16), parseInt(c.slice(2, 4), 16), parseInt(c.slice(4, 6), 16)]; };
+  const mix = (a, b, t) => "rgb(" + a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(",") + ")";
+  function palette() {
+    const land = hex(cssv("--land")), edge = hex(cssv("--land-edge")), water = hex(cssv("--water")), wedge = hex(cssv("--water-edge")), label = hex(cssv("--label")), halo = hex(cssv("--label-halo")), W = [255, 255, 255];
+    const dark = (land[0] * 0.3 + land[1] * 0.59 + land[2] * 0.11) < 90;
+    return {
+      dark, label: mix(label, label, 0), halo: mix(halo, halo, 0), water: mix(water, water, 0), wedge: mix(wedge, wedge, 0),
+      built: mix(land, edge, dark ? 0.18 : 0.13), park: mix(land, water, dark ? 0.38 : 0.34), wood: mix(land, water, dark ? 0.22 : 0.2), indus: mix(land, edge, 0.24), cem: mix(land, water, 0.16),
+      bldg: mix(land, edge, dark ? 0.5 : 0.38), bldgEdge: mix(land, edge, 0.7),
+      road: dark ? mix(land, W, 0.24) : mix(land, W, 0.84), roadMajor: dark ? mix(land, W, 0.36) : "#ffffff",
+      casing: mix(edge, land, dark ? 0.4 : 0.3), rail: mix(edge, land, 0.1), poiDot: mix(edge, edge, 0)
+    };
+  }
+
+  /* ---------- tile loading ---------- */
+  const say = s => { if (cfg && cfg.onStatus) cfg.onStatus(s); };
+  const UNREACHABLE = "Street detail couldn’t load: the map server can’t be reached. Routes and sights still work.";
+  function loadTJ() {
+    tjState = 1; say("Loading street detail…");
+    fetch(tjUrl).then(r => { if (!r.ok) throw new Error("map server answered " + r.status); return r.json(); })
+      .then(j => { tpl = (j.tiles && j.tiles[0]) || null; tjState = tpl ? 2 : 3; if (!tpl) say(UNREACHABLE); schedule(0); })
+      .catch(e => { console.warn("Street detail:", e); tjState = 3; say(UNREACHABLE); if (!retried) { retried = true; setTimeout(() => { tjState = 0; schedule(0); }, 6000); } });
+  }
+  function need(z, x, y) {
+    const k = z + "/" + x + "/" + y; let t = cache.get(k);
+    if (t) return t;
+    t = { state: 0, layers: null }; cache.set(k, t);
+    if (cache.size > 320) cache.delete(cache.keys().next().value);
+    fetch(tpl.replace("{z}", z).replace("{x}", x).replace("{y}", y))
+      .then(r => {
+        if (r.status === 404 || r.status === 204) return null;      /* a tile with nothing in it */
+        if (!r.ok) throw new Error("tile request answered " + r.status);
+        return r.arrayBuffer();
+      })
+      .then(b => { t.layers = b && b.byteLength ? decode(new Uint8Array(b)) : {}; t.state = 1; schedule(50); })
+      .catch(e => { console.warn("Street detail tile:", e); t.state = 2; say("Some street detail couldn’t load."); });
+    return t;
+  }
+
+  /* ---------- drawing ---------- */
+  const pname = p => p["name_en"] || p["name:latin"] || p.name || "";
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const fade = (m, from, span) => clamp((m - from) / (span || 0.6), 0, 1);
+
+  const ROADS = [
+    /* class, minimum zoom, width at zoom 12, major */
+    ["service", 13.2, 1.8, 0], ["track", 13.4, 1.3, 0], ["path", 14.2, 1.0, 0], ["minor", 12.0, 2.8, 0],
+    ["tertiary", 11.0, 3.4, 0], ["secondary", 9.4, 4.0, 0], ["primary", 8.0, 4.8, 1], ["trunk", 7.4, 5.4, 1], ["motorway", 7.4, 6.0, 1]
+  ];
+  const POI = {
+    attraction: 13.0, monument: 13.4, museum: 13.0, art_gallery: 13.8, theatre: 13.4, castle: 12.8, stadium: 13.4, zoo: 13.0, library: 14.4, cinema: 14.4,
+    place_of_worship: 13.8, hospital: 14.0, college: 14.0, university: 14.0, railway: 13.4, park: 13.8, lodging: 14.4, restaurant: 14.8, cafe: 14.8, bar: 14.8
+  };
+  const PLACE = { city: [6.9, 18, 700, 1], town: [7.4, 15.5, 700, 2], village: [9.6, 13.5, 400, 3], suburb: [11.0, 13.5, 400, 4, "italic"], quarter: [12.0, 13, 400, 5, "italic"], neighbourhood: [12.6, 12.5, 400, 6, "italic"], hamlet: [11.6, 12, 400, 7] };
+
+  function render() {
+    timer = 0;
+    if (!cfg) return;
+    try { draw(); } catch (e) { console.error("Street detail:", e); say("Street detail error: " + (e && e.message ? e.message : e)); }
+  }
+  function draw() {
+    const canvas = cfg.canvas, vb = cfg.getVB(), cssW = canvas.clientWidth, cssH = canvas.clientHeight;
+    if (!cssW || !cssH) return;
+    const ppu = cssW / vb.w, UW = cfg.geom.UW, m = Math.log2(ppu * UW / 512);
+    if (cfg.onZoom) cfg.onZoom(m);
+    if (m < MIN_M) { frame = null; clearMain(); setDrawn(false); return; }
+    if (tjState === 0) { loadTJ(); return; }
+    if (tjState !== 2) return;
+
+    const dpr = Math.min(3, window.devicePixelRatio || 1), Wp = Math.round(cssW * dpr), Hp = Math.round(cssH * dpr);
+    if (!back) back = document.createElement("canvas");
+    if (back.width !== Wp || back.height !== Hp) { back.width = Wp; back.height = Hp; }
+    const ctx = back.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, cssW, cssH);
+    ctx.lineJoin = "round"; ctx.lineCap = "round";
+
+    const P = palette(), zt = Math.min(14, Math.max(0, Math.floor(m))), n = Math.pow(2, zt), cx = cfg.geom.cx, cy = cfg.geom.cy;
+    const nx0 = (vb.x - cx) / UW, nx1 = (vb.x + vb.w - cx) / UW, ny0 = (vb.y - cy) / UW, ny1 = (vb.y + vb.w * cssH / cssW - cy) / UW;
+    const tx0 = clamp(Math.floor(nx0 * n), 0, n - 1), tx1 = clamp(Math.floor(nx1 * n), 0, n - 1), ty0 = clamp(Math.floor(ny0 * n), 0, n - 1), ty1 = clamp(Math.floor(ny1 * n), 0, n - 1);
+    const pickTiles = (z, request) => {
+      const nn = Math.pow(2, z), list = [];
+      const a0 = clamp(Math.floor(nx0 * nn), 0, nn - 1), a1 = clamp(Math.floor(nx1 * nn), 0, nn - 1), b0 = clamp(Math.floor(ny0 * nn), 0, nn - 1), b1 = clamp(Math.floor(ny1 * nn), 0, nn - 1);
+      let total = 0;
+      for (let x = a0; x <= a1; x++) for (let y = b0; y <= b1; y++) {
+        total++;
+        const tt = request ? need(z, x, y) : cache.get(z + "/" + x + "/" + y);
+        if (tt && tt.state === 1 && tt.layers) {
+          const first = tt.layers[Object.keys(tt.layers)[0]], kk = UW / nn / (first ? first.extent : 4096);
+          list.push({ t: tt, ox: (cx + x / nn * UW - vb.x) * ppu, oy: (cy + y / nn * UW - vb.y) * ppu, s: kk * ppu });
+        }
+      }
+      return { list, total };
+    };
+    let pick = pickTiles(zt, true), usedLower = false;
+    if (pick.list.length < pick.total) {
+      for (let z = zt - 1; z >= Math.max(0, zt - 6); z--) { const q = pickTiles(z, false); if (q.total && q.list.length === q.total) { pick = q; usedLower = true; break; } }
+    }
+    const tiles = pick.list;
+    if (!tiles.length) { return; }
+    const used = { x: vb.x, y: vb.y, w: vb.w };
+
+    const mapPath = (path, tile, rings, closeIt) => {
+      rings.forEach(r => { for (let i = 0; i < r.length; i += 2) { const X = tile.ox + r[i] * tile.s, Y = tile.oy + r[i + 1] * tile.s; if (i === 0) path.moveTo(X, Y); else path.lineTo(X, Y); } });
+    };
+    const polyLayer = (name, pick, cb) => tiles.forEach(tile => { const L = tile.t.layers[name]; if (!L) return; L.feats.forEach(f => { if (f.t === 3) { const c = pick(f.p); if (c) cb(c, f, tile); } }); });
+    const fillBuckets = (name, pick, alpha) => {
+      const buckets = {};
+      polyLayer(name, pick, (c, f, tile) => { (buckets[c] = buckets[c] || new Path2D()); mapPath(buckets[c], tile, f.g); });
+      Object.keys(buckets).forEach(c => { ctx.globalAlpha = alpha; ctx.fillStyle = c; ctx.fill(buckets[c], "evenodd"); });
+      ctx.globalAlpha = 1;
+    };
+
+    /* 1. land cover and land use */
+    if (m >= 9.2) fillBuckets("landcover", p => (p.class === "wood" ? P.wood : p.class === "grass" ? P.wood : null), 0.55 * fade(m, 9.2, 0.8));
+    if (m >= 9.4) fillBuckets("landuse", p => ({ residential: P.built, commercial: P.built, retail: P.built, industrial: P.indus, cemetery: P.cem, garages: P.indus })[p.class] || null, 0.75 * fade(m, 9.4, 0.8));
+    if (m >= 10.4) fillBuckets("park", p => (p.class === "park" ? P.park : null), 0.9 * fade(m, 10.4, 0.8));
+
+    /* 2. water */
+    if (m >= 7.8) {
+      const wf = new Path2D(); polyLayer("water", () => "w", (c, f, tile) => mapPath(wf, tile, f.g));
+      ctx.globalAlpha = fade(m, 7.8, 0.6); ctx.fillStyle = P.water; ctx.fill(wf, "evenodd"); ctx.lineWidth = 0.8; ctx.strokeStyle = P.wedge; ctx.stroke(wf); ctx.globalAlpha = 1;
+      const rv = new Path2D(), st = new Path2D();
+      tiles.forEach(tile => { const L = tile.t.layers.waterway; if (!L) return; L.feats.forEach(f => { if (f.t !== 2) return; mapPath(f.p.class === "river" ? rv : st, tile, f.g); }); });
+      const ws = clamp(Math.pow(2, (m - 10) * 0.45), 0.7, 3);
+      ctx.strokeStyle = P.water; ctx.globalAlpha = fade(m, 8.0, 0.6); ctx.lineWidth = 2.6 * ws; ctx.stroke(rv);
+      if (m >= 11) { ctx.globalAlpha = fade(m, 11, 0.6); ctx.lineWidth = 1.3 * ws; ctx.stroke(st); }
+      ctx.globalAlpha = 1;
+    }
+
+    /* 3. railways and roads: casings first, then fills, so crossings join cleanly */
+    const scale = clamp(Math.pow(2, (m - 12) * 0.6), 0.45, 4);
+    if (m >= 9.8) {
+      const rail = new Path2D();
+      tiles.forEach(tile => { const L = tile.t.layers.transportation; if (!L) return; L.feats.forEach(f => { if (f.t === 2 && f.p.class === "rail" && f.p.subclass !== "subway") mapPath(rail, tile, f.g); }); });
+      ctx.globalAlpha = fade(m, 9.8, 0.8); ctx.strokeStyle = P.rail; ctx.lineWidth = 1.4; ctx.setLineDash([5, 4]); ctx.stroke(rail); ctx.setLineDash([]); ctx.globalAlpha = 1;
+    }
+    const rb = {};
+    ROADS.forEach(r => { rb[r[0]] = new Path2D(); });
+    tiles.forEach(tile => { const L = tile.t.layers.transportation; if (!L) return; L.feats.forEach(f => { if (f.t === 2 && rb[f.p.class]) mapPath(rb[f.p.class], tile, f.g); }); });
+    ROADS.forEach(r => {
+      if (m < r[1]) return;
+      ctx.globalAlpha = fade(m, r[1], 0.7); ctx.strokeStyle = P.casing; ctx.lineWidth = r[2] * scale + 1.8; ctx.stroke(rb[r[0]]);
+    });
+    ROADS.forEach(r => {
+      if (m < r[1]) return;
+      ctx.globalAlpha = fade(m, r[1], 0.7); ctx.strokeStyle = r[3] ? P.roadMajor : P.road; ctx.lineWidth = r[2] * scale; ctx.stroke(rb[r[0]]);
+    });
+    ctx.globalAlpha = 1;
+
+    /* 4. buildings */
+    if (m >= 13.0) {
+      const bp = new Path2D(); polyLayer("building", () => "b", (c, f, tile) => mapPath(bp, tile, f.g));
+      ctx.globalAlpha = 0.92 * fade(m, 13.0, 0.7); ctx.fillStyle = P.bldg; ctx.fill(bp, "evenodd");
+      if (m >= 14.6) { ctx.lineWidth = 0.6; ctx.strokeStyle = P.bldgEdge; ctx.stroke(bp); }
+      ctx.globalAlpha = 1;
+    }
+
+    /* 5. labels, with simple collision handling. Our own markers are obstacles. */
+    const placed = [];
+    const hit = (x, y, w, h) => placed.some(r => x - w / 2 < r[0] + r[2] / 2 && x + w / 2 > r[0] - r[2] / 2 && y - h / 2 < r[1] + r[3] / 2 && y + h / 2 > r[1] - r[3] / 2);
+    (cfg.obstacles() || []).forEach(o => { const X = (o[0] - vb.x) * ppu, Y = (o[1] - vb.y) * ppu; placed.push([X, Y, 40, 40]); });
+    const text = (s, x, y, size, weight, style, color, rot) => {
+      ctx.font = (style || "normal") + " " + weight + " " + size + "px " + FONT;
+      const w = ctx.measureText(s).width, h = size * 1.15;
+      let bw = w, bh = h;
+      if (rot) { const c = Math.abs(Math.cos(rot)), sn = Math.abs(Math.sin(rot)); bw = c * w + sn * h; bh = sn * w + c * h; }
+      if (x < -20 || y < -20 || x > cssW + 20 || y > cssH + 20) return false;
+      if (hit(x, y, bw + 6, bh + 3)) return false;
+      placed.push([x, y, bw + 6, bh + 3]);
+      ctx.save(); ctx.translate(x, y); if (rot) ctx.rotate(rot);
+      ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineWidth = 3.4; ctx.strokeStyle = P.halo; ctx.lineJoin = "round"; ctx.strokeText(s, 0, 0); ctx.fillStyle = color || P.label; ctx.fillText(s, 0, 0);
+      ctx.restore(); return true;
+    };
+    const seen = new Set();
+    /* places */
+    const pl = [];
+    tiles.forEach(tile => { const L = tile.t.layers.place; if (!L) return; L.feats.forEach(f => { if (f.t !== 1) return; const d = PLACE[f.p.class]; if (!d || m < d[0]) return; const nm = pname(f.p); if (!nm || seen.has(nm)) return; pl.push({ d, nm, rank: f.p.rank || 99, X: tile.ox + f.g[0][0] * tile.s, Y: tile.oy + f.g[0][1] * tile.s }); }); });
+    pl.sort((a, b) => a.d[3] - b.d[3] || a.rank - b.rank).forEach(o => { if (seen.has(o.nm)) return; if (text(o.nm, o.X, o.Y, o.d[1], o.d[2], o.d[4], null)) seen.add(o.nm); });
+    /* road names */
+    if (m >= 11.6) {
+      const rl = [];
+      tiles.forEach(tile => { const L = tile.t.layers.transportation_name; if (!L) return; L.feats.forEach(f => {
+        if (f.t !== 2) return; const cl = f.p.class, nm = pname(f.p) || f.p.ref; if (!nm) return;
+        const minz = { motorway: 11.2, trunk: 11.4, primary: 11.8, secondary: 12.6, tertiary: 13.0, minor: 13.2, service: 14.6 }[cl]; if (!minz || m < minz) return;
+        let best = null;
+        f.g.forEach(r => { for (let i = 2; i < r.length; i += 2) { const x1 = tile.ox + r[i - 2] * tile.s, y1 = tile.oy + r[i - 1] * tile.s, x2 = tile.ox + r[i] * tile.s, y2 = tile.oy + r[i + 1] * tile.s, l = Math.hypot(x2 - x1, y2 - y1); if (!best || l > best.l) best = { l, x1, y1, x2, y2 }; } });
+        if (best) rl.push({ nm, cl, b: best });
+      }); });
+      rl.sort((a, b) => b.b.l - a.b.l).forEach(o => {
+        if (seen.has(o.nm + "|" + Math.round(o.b.x1 / 220) + "|" + Math.round(o.b.y1 / 220))) return;
+        ctx.font = "italic 400 12px " + FONT; const w = ctx.measureText(o.nm).width;
+        if (o.b.l < w + 14) return;
+        let ang = Math.atan2(o.b.y2 - o.b.y1, o.b.x2 - o.b.x1); if (ang > Math.PI / 2) ang -= Math.PI; if (ang < -Math.PI / 2) ang += Math.PI;
+        if (text(o.nm, (o.b.x1 + o.b.x2) / 2, (o.b.y1 + o.b.y2) / 2, 12, 400, "italic", P.dark ? "#e8e0e4" : "#4a3a40", ang)) seen.add(o.nm + "|" + Math.round(o.b.x1 / 220) + "|" + Math.round(o.b.y1 / 220));
+      });
+    }
+    /* landmarks and places of interest */
+    if (m >= 12.8) {
+      const pois = [];
+      tiles.forEach(tile => { const L = tile.t.layers.poi; if (!L) return; L.feats.forEach(f => { if (f.t !== 1) return; const mz = POI[f.p.class]; if (!mz || m < mz) return; const nm = pname(f.p); if (!nm) return; pois.push({ nm, rank: f.p.rank || 50, X: tile.ox + f.g[0][0] * tile.s, Y: tile.oy + f.g[0][1] * tile.s }); }); });
+      pois.sort((a, b) => a.rank - b.rank).forEach(o => {
+        if (seen.has(o.nm) || o.X < 0 || o.Y < 0 || o.X > cssW || o.Y > cssH) return;
+        ctx.font = "400 12.5px " + FONT; const w = ctx.measureText(o.nm).width;
+        if (hit(o.X + w / 2 + 7, o.Y, w + 14, 16)) return;
+        placed.push([o.X + w / 2 + 7, o.Y, w + 14, 16]);
+        ctx.globalAlpha = fade(m, 12.8, 0.6); ctx.fillStyle = P.poiDot; ctx.strokeStyle = P.halo; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(o.X, o.Y, 3.4, 0, 6.2832); ctx.stroke(); ctx.fill();
+        ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.lineWidth = 3.2; ctx.strokeStyle = P.halo; ctx.strokeText(o.nm, o.X + 7, o.Y); ctx.fillStyle = P.label; ctx.fillText(o.nm, o.X + 7, o.Y); ctx.globalAlpha = 1;
+        seen.add(o.nm);
+      });
+    }
+
+    const swap = frame; frame = back; back = swap && swap.width ? swap : null;
+    frameView = { x: vb.x, y: vb.y, w: vb.w };
+    setDrawn(true); blit();
+    /* keep going until every tile in view has arrived */
+    const v2 = cfg.getVB(); if (v2.x !== used.x || v2.y !== used.y || v2.w !== used.w) schedule(40);
+  }
+
+  function clearMain() { const c = cfg.canvas, x = c.getContext("2d"); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, c.width, c.height); }
+  function blit() {
+    if (!cfg) return;
+    const c = cfg.canvas, cssW = c.clientWidth, cssH = c.clientHeight; if (!cssW) return;
+    const dpr = Math.min(3, window.devicePixelRatio || 1), W = Math.round(cssW * dpr), H = Math.round(cssH * dpr);
+    if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
+    const x = c.getContext("2d"); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, W, H);
+    if (!frame || !frameView) return;
+    const vb = cfg.getVB(), k = frameView.w / vb.w;
+    x.drawImage(frame, (frameView.x - vb.x) / vb.w * W, (frameView.y - vb.y) / vb.w * W, frame.width * k, frame.height * k);
+  }
+  function setDrawn(v) { if (v) say(""); if (v !== drawn) { drawn = v; if (cfg && cfg.onDrawn) cfg.onDrawn(v); } }
+  function schedule(ms) { if (timer) clearTimeout(timer); timer = setTimeout(render, ms == null ? 140 : ms); }
+
+  return {
+    init(c) { cfg = c; tjUrl = c.url; if (window.matchMedia) { const q = window.matchMedia("(prefers-color-scheme: dark)"); if (q.addEventListener) q.addEventListener("change", () => schedule(0)); } },
+    moved() { blit(); if (!timer) timer = setTimeout(render, 110); },
+    schedule,
+    _decode: decode
+  };
+})();
+
+/* ======================================================================
    TRIP DATA. Everything on the page is generated from this object.
    Change a time, a stop, a distance or a description here and the map,
    the list view and the stop cards all update together.
    ====================================================================== */
 const TRIP = {
+  /* OpenStreetMap vector tiles for the zoomed-in detail (free public service, no key needed) */
+  tiles: "https://tiles.openfreemap.org/planet",
   sun: { rise: "08:20", set: "17:45" },
 
   /* ---- Places: coordinates are [lat, lon]; art picks an illustration ---- */
@@ -1129,7 +1467,7 @@ const TRIP = {
     get(k, d) { try { const v = localStorage.getItem("arm2627:" + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
     set(k, v) { try { localStorage.setItem("arm2627:" + k, JSON.stringify(v)); } catch (e) { /* storage unavailable */ } }
   };
-  const fx = n => Math.round(n * 10) / 10;
+  const fx = n => Math.round(n * 1000) / 1000;
   const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const fmtMin = m => m < 60 ? m + " min" : Math.floor(m / 60) + " h" + (m % 60 ? " " + String(m % 60).padStart(2, "0") : "");
   const dcol = n => `var(--d${n})`;
@@ -1155,8 +1493,11 @@ const TRIP = {
   const icon = k => ICONS[k] || ICONS.pin;
 
   /* ---------------- geometry ---------------- */
-  const W = 960, K = 330, LON0 = 43.3, LAT1 = 41.52, OX = 37.5, OY = 18, COS = 0.766, MINW = 20;
-  const prj = (lat, lon) => [OX + (lon - LON0) * COS * K, OY + (LAT1 - lat) * K];
+  const W = 960, S = 240, LON0 = 43.3, LAT1 = 41.52, OX = 60, OY = 41, MINW = 3;
+  const myd = lat => Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)) * 180 / Math.PI;
+  const prj = (lat, lon) => [OX + (lon - LON0) * S, OY + (myd(LAT1) - myd(lat)) * S];
+  const WORLD = { UW: 360 * S, cx: OX - (LON0 + 180) * S, cy: OY + (myd(LAT1) - 180) * S };
+  const latAt = y => { const md = myd(LAT1) - (y - OY) / S; return (2 * Math.atan(Math.exp(md * Math.PI / 180)) - Math.PI / 2) * 180 / Math.PI; };
   const chaikin = (pts, it) => {
     for (let k = 0; k < it; k++) {
       const out = [];
@@ -1219,7 +1560,7 @@ const TRIP = {
   const totalKm = (pick) => TRIP.days.reduce((s, d) => s + (pick ? (d.variants.find(v => v.id === pick[d.n]) || d.variants[0]).km : d.variants[0].km), 0);
 
   /* ---------------- map ---------------- */
-  const svg = $("#mapsvg"), Lb = $("#L-base"), Lr = $("#L-route"), Lm = $("#L-mark");
+  const svg = $("#mapsvg"), svg0 = $("#mapsvg0"), cv = $("#detail"), mapbox = $("#mapbox"), Lb = $("#L-base"), Ll = $("#L-labels"), Lr = $("#L-route"), Lm = $("#L-mark");
   let vb = { x: 0, y: 0, w: W, h: W }, scal = [], lastClusterW = W, animTok = 0;
 
   function buildBase() {
@@ -1228,12 +1569,14 @@ const TRIP = {
     for (let la = 38.5; la <= 41.5; la += 0.5) { const y = fx(prj(la, 0)[1]); grid += `M0,${y} H${W}`; }
     for (let lo = 43; lo <= 47; lo += 0.5) { const x = fx(prj(0, lo)[0]); grid += `M${x},0 V${W}`; }
     let s = `<path class="m-grid" d="${grid}"/><path class="m-land" d="${polyD(border)}"/><path class="m-water" d="${polyD(lake)}"/>`;
+    Lb.innerHTML = s;
+    s = "";
     const lbl = (lat, lon, txt, cls, anchor) => { const [x, y] = prj(lat, lon); return `<g data-sx="${fx(x)}" data-sy="${fx(y)}"><text class="${cls}" ${anchor ? `text-anchor="${anchor}"` : ""}>${esc(txt)}</text></g>`; };
     s += lbl(41.45, 44.1, "GEORGIA", "m-cty") + lbl(40.3, 43.5, "TÜRKİYE", "m-cty", "end") + lbl(40.62, 46.35, "AZERBAIJAN", "m-cty") + lbl(38.76, 45.2, "IRAN", "m-cty") + lbl(39.38, 45.3, "NAKHCHIVAN", "m-cty");
     s += lbl(40.43, 45.42, "Lake Sevan", "m-lbl");
-    TRIP.towns.forEach(t => { const [x, y] = prj(t.lat, t.lon); s += `<g data-sx="${fx(x)}" data-sy="${fx(y)}"><circle class="m-dot" r="2.6"/><text class="m-lbl" x="6" y="4">${esc(t.n)}</text></g>`; });
+    TRIP.towns.forEach(t => { const [x, y] = prj(t.lat, t.lon); s += `<g class="twn" data-sx="${fx(x)}" data-sy="${fx(y)}"><circle class="m-dot" r="2.6"/><text class="m-lbl" x="6" y="4">${esc(t.n)}</text></g>`; });
     TRIP.peaks.forEach(t => { const [x, y] = prj(t.lat, t.lon); s += `<g data-sx="${fx(x)}" data-sy="${fx(y)}"><path class="m-peak" d="M-6,5 L0,-6 L6,5Z"/><text class="m-lbl" x="9" y="4">${esc(t.n)}, ${esc(t.h)}</text></g>`; });
-    Lb.innerHTML = s;
+    Ll.innerHTML = s;
   }
 
   function collect() { scal = $$("[data-sx]", svg); updateScale(); }
@@ -1241,7 +1584,7 @@ const TRIP = {
   function updateScale() {
     const u = unit();
     scal.forEach(el => {
-      el.setAttribute("transform", `translate(${el.getAttribute("data-sx")} ${el.getAttribute("data-sy")}) scale(${fx(u * 100) / 100})`);
+      el.setAttribute("transform", `translate(${el.getAttribute("data-sx")} ${el.getAttribute("data-sy")}) scale(${u.toFixed(5)})`);
       const len = el.getAttribute("data-len");
       if (len) el.style.display = (len / u) >= 62 ? "" : "none";
     });
@@ -1315,11 +1658,14 @@ const TRIP = {
   function setVB(v) {
     const w = Math.max(MINW, Math.min(W, v.w));
     vb = { x: Math.max(-0.2 * w, Math.min(W - 0.8 * w, v.x)), y: Math.max(-0.2 * w, Math.min(W - 0.8 * w, v.y)), w, h: w };
-    svg.setAttribute("viewBox", `${fx(vb.x)} ${fx(vb.y)} ${fx(vb.w)} ${fx(vb.h)}`);
+    const vbs = `${fx(vb.x)} ${fx(vb.y)} ${fx(vb.w)} ${fx(vb.h)}`;
+    svg.setAttribute("viewBox", vbs); svg0.setAttribute("viewBox", vbs); if (typeof Detail !== "undefined") Detail.moved();
     updateScale();
     if (Math.abs(Math.log(vb.w / lastClusterW)) > 0.14) renderMarkers();
     updateScaleBar();
     svg.style.touchAction = vb.w < W * 0.97 ? "none" : "pan-y";
+    const mz = Math.log2((svg.clientWidth || 400) / vb.w * WORLD.UW / 512);
+    mapbox.style.setProperty("--rw", Math.max(0.62, Math.min(1, 1 - (mz - 10.5) * 0.1)).toFixed(2));
     $("#z-in").disabled = vb.w <= MINW + 0.5; $("#z-out").disabled = vb.w >= W - 0.5;
   }
   function animateTo(t, ms) {
@@ -1334,10 +1680,10 @@ const TRIP = {
       if (k < 1) requestAnimationFrame(step); else renderMarkers();
     })(t0);
   }
-  function viewFor(pts, pad, minSize) {
+  function viewFor(pts, pad, minSize, extra) {
     const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
     const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
-    const size = Math.max(minSize || MINW, Math.max(x1 - x0, y1 - y0) * (1 + pad * 2) + 56);
+    const size = Math.max(minSize || MINW, Math.max(x1 - x0, y1 - y0) * (1 + pad * 2) + (extra == null ? 56 : extra));
     return { x: (x0 + x1) / 2 - size / 2, y: (y0 + y1) / 2 - size / 2, w: size };
   }
   function fitDay() {
@@ -1347,7 +1693,7 @@ const TRIP = {
     v.stops.forEach(id => pts.push([PL[id].x, PL[id].y]));
     animateTo(viewFor(pts, 0.2, 70));
   }
-  function zoomIds(ids, minSize) { animateTo(viewFor(ids.map(i => [PL[i].x, PL[i].y]), 0.9, minSize || 40)); }
+  function zoomIds(ids, minSize, pad, extra) { animateTo(viewFor(ids.map(i => [PL[i].x, PL[i].y]), pad == null ? 0.9 : pad, minSize || 40, extra == null ? 6 : extra)); }
   function zoomBy(f, cx, cy) {
     const nw = Math.max(MINW, Math.min(W, vb.w * f));
     const ux = cx == null ? vb.x + vb.w / 2 : cx, uy = cy == null ? vb.y + vb.h / 2 : cy;
@@ -1356,11 +1702,12 @@ const TRIP = {
   }
   function clientToUnit(cx, cy) { const r = svg.getBoundingClientRect(); return [vb.x + (cx - r.left) / r.width * vb.w, vb.y + (cy - r.top) / r.height * vb.h]; }
   function updateScaleBar() {
-    const pxPerKm = (svg.clientWidth || 400) / vb.w * (K / 111.2);
-    const steps = [1, 2, 5, 10, 20, 25, 50, 100, 200];
+    const unitsPerKm = S / (111.32 * Math.cos(latAt(vb.y + vb.h / 2) * Math.PI / 180));
+    const pxPerKm = (svg.clientWidth || 400) / vb.w * unitsPerKm;
+    const steps = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 25, 50, 100, 200];
     let km = steps[0]; steps.forEach(s => { if (s * pxPerKm <= 110) km = s; });
     $("#scale-bar").style.width = Math.round(km * pxPerKm) + "px";
-    $("#scale-lbl").textContent = km + " km";
+    $("#scale-lbl").textContent = km >= 1 ? km + " km" : (km * 1000) + " m";
   }
 
   /* pointer interaction: drag to pan, pinch to zoom, ctrl+wheel, double-click */
@@ -1391,13 +1738,14 @@ const TRIP = {
     }
   };
   svg.addEventListener("pointerup", endPtr); svg.addEventListener("pointercancel", endPtr);
-  svg.addEventListener("wheel", e => { if (!(e.ctrlKey || e.metaKey)) return; e.preventDefault(); animTok++; const p = clientToUnit(e.clientX, e.clientY); setVB(zoomBy(e.deltaY < 0 ? 0.85 : 1.18, p[0], p[1])); }, { passive: false });
+  let wheelT = 0;
+  svg.addEventListener("wheel", e => { if (!(e.ctrlKey || e.metaKey)) return; e.preventDefault(); animTok++; const p = clientToUnit(e.clientX, e.clientY); setVB(zoomBy(e.deltaY < 0 ? 0.85 : 1.18, p[0], p[1])); clearTimeout(wheelT); wheelT = setTimeout(renderMarkers, 160); }, { passive: false });
   svg.addEventListener("dblclick", e => { const p = clientToUnit(e.clientX, e.clientY); animateTo(zoomBy(0.5, p[0], p[1])); });
   const act = el => {
     if (moved) return;
     const mk = el.closest(".mk"), cl = el.closest(".cl"), bd = el.closest(".dbadge");
     if (mk) openPlace(mk.getAttribute("data-id"));
-    else if (cl) zoomIds(cl.getAttribute("data-ids").split(","), vb.w > 120 ? 60 : 40);
+    else if (cl) zoomIds(cl.getAttribute("data-ids").split(","), vb.w > 300 ? 60 : vb.w > 120 ? 36 : 14);
     else if (bd) selectDay(+bd.getAttribute("data-day"));
   };
   svg.addEventListener("click", e => act(e.target));
@@ -1405,7 +1753,11 @@ const TRIP = {
   $("#z-in").addEventListener("click", () => animateTo(zoomBy(0.6), 350));
   $("#z-out").addEventListener("click", () => animateTo(zoomBy(1.65), 350));
   $("#z-fit").addEventListener("click", fitDay);
-  $("#z-city").addEventListener("click", () => zoomIds(["rep", "cascade", "matenadaran", "genocide", "brutal"], 26));
+  $("#z-city").addEventListener("click", () => {
+    const v = viewFor(["rep", "cascade", "matenadaran", "genocide", "brutal"].map(i => [PL[i].x, PL[i].y]), 0.25, 14, 5);
+    const w = Math.max(MINW, Math.min(v.w, (svg.clientWidth || 400) / 33)), mx = v.x + v.w / 2, my = v.y + v.w / 2;
+    animateTo({ x: mx - w / 2, y: my - w / 2, w });
+  });
   window.addEventListener("resize", () => { updateScale(); updateScaleBar(); });
 
   /* ---------------- chips and panel ---------------- */
@@ -1552,7 +1904,7 @@ ${idx >= 0 && sel.length > 1 ? `<div class="nav"><button class="btn" type="butto
     $$("[data-tab]").forEach(sec => { sec.hidden = sec.getAttribute("data-tab") !== name; });
     $$("#tablist [data-go]").forEach(b => { const on = b.getAttribute("data-go") === name; b.setAttribute("aria-selected", on ? "true" : "false"); b.tabIndex = on ? 0 : -1; });
     try { history.replaceState(null, "", "#" + name); } catch (e) { /* hash not available here */ }
-    if (name === "map") requestAnimationFrame(() => { updateScale(); updateScaleBar(); renderMarkers(); });
+    if (name === "map") requestAnimationFrame(() => { updateScale(); updateScaleBar(); renderMarkers(); if (typeof Detail !== "undefined") Detail.schedule(0); });
   }
   $("#tablist").addEventListener("click", e => { const b = e.target.closest("[data-go]"); if (b) { showTab(b.getAttribute("data-go")); window.scrollTo(0, 0); } });
   $("#tablist").addEventListener("keydown", e => {
@@ -1568,8 +1920,16 @@ ${idx >= 0 && sel.length > 1 ? `<div class="nav"><button class="btn" type="butto
     fillList("pomysly", TRIP.extras); renderWords();
     buildBase(); renderChips(); renderPanel(); renderRoutes(); renderMarkers(); renderDays();
     setVB(vb);
+    Detail.init({
+      canvas: cv, url: TRIP.tiles, geom: WORLD, getVB: () => vb,
+      obstacles: () => Object.values(PL).map(p => [p.x, p.y]),
+      onDrawn: v => { mapbox.classList.toggle("detail-on", v); $("#attrib").hidden = !v; },
+      onStatus: txt => { const el = $("#mstatus"); el.textContent = txt; el.hidden = !txt; },
+      onZoom: m => { mapbox.classList.toggle("deep", m >= 9.6 && mapbox.classList.contains("detail-on")); }
+    });
+    Detail.schedule(0);
     const h = location.hash.replace("#", ""); showTab(TABS.includes(h) ? h : "map");
-    if (window.ResizeObserver) new ResizeObserver(() => { updateScale(); updateScaleBar(); }).observe(svg);
+    if (window.ResizeObserver) new ResizeObserver(() => { updateScale(); updateScaleBar(); Detail.schedule(100); }).observe(svg);
   }
   init();
 })();
